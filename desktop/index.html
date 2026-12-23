@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PQC-Radar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .btn-watch-active { background: #dc2626 !important; color: #fff !important; border: none !important; }
+    .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; margin-right: 5px; animation: pulse 1.1s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+    .about-box { max-width: 680px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; line-height: 1.6; }
+    .about-box h2 { font-size: 18px; margin-bottom: 6px; color: var(--accent); }
+    .about-box p { color: var(--muted); margin-bottom: 10px; font-size: 12.5px; }
+    .about-meta { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin: 14px 0; font-size: 12px; }
+    .about-meta .k { color: var(--muted); font-weight: 600; }
+    .link-btn { color: var(--accent); text-decoration: underline; cursor: pointer; background: none; border: none; font-size: 12px; padding: 0; }
+    code.ev { font-family: Consolas, monospace; font-size: 11px; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      PQC-Radar <span class="tag">v0.3.0</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tls">TLS &amp; PQC</button>
+      <button class="tab-btn" data-tab="proc">Process &amp; Async</button>
+      <button class="tab-btn" data-tab="audit">System Audit</button>
+      <button class="tab-btn" data-tab="code">Code &amp; Files</button>
+      <button class="tab-btn" data-tab="about">About</button>
+    </div>
+    <div class="header-actions">
+      <button id="btn-export-all-cbom" class="secondary" title="Export all collected scans into one CycloneDX CBOM">All CBOM</button>
+      <button id="btn-export-all-pdf" class="primary" title="Export all collected scans into an Executive PDF Report">Export PDF</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: TLS & PQC -->
+    <section id="view-tls" class="view active">
+      <div class="toolbar">
+        <input id="tls-input" class="grow" type="text" placeholder="Enter domains separated by commas (e.g. cloudflare.com, github.com, example.com)" value="cloudflare.com, github.com, example.com" />
+        <button id="btn-tls-scan" class="primary">Scan Endpoints</button>
+        <button id="btn-tls-cbom" class="secondary" disabled>TLS CBOM</button>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="label">Endpoints Scanned</div><div class="val" id="tls-c-total">0</div></div>
+        <div class="card"><div class="label">PQC Hybrid Ready</div><div class="val" style="color:#4ade80" id="tls-c-pqc">0</div></div>
+        <div class="card"><div class="label">Classical / HNDL Risk</div><div class="val" style="color:#f87171" id="tls-c-vuln">0</div></div>
+        <div class="card"><div class="label">Target Standard</div><div class="val" style="font-size:14px;padding-top:5px">X25519MLKEM768</div></div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:18%">Target</th>
+            <th style="width:10%">Protocol</th>
+            <th style="width:20%">Cipher Suite</th>
+            <th style="width:18%">Certificate</th>
+            <th style="width:22%">Key Exchange (PQC)</th>
+            <th style="width:12%">HNDL Risk</th>
+          </tr>
+        </thead>
+        <tbody id="tls-tbody">
+          <tr><td colspan="6" style="color:#94a3b8;text-align:center;padding:18px">Enter one or more hosts above and click Scan Endpoints.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- TAB 2: PROCESS & ASYNC WATCH -->
+    <section id="view-proc" class="view">
+      <div class="toolbar">
+        <button id="btn-proc-refresh" class="secondary">Refresh Active Apps</button>
+        <input id="proc-input" class="grow" type="text" placeholder="Process name or PID (e.g. msedge, chrome, Code)" />
+        <label class="checkbox-label"><input type="checkbox" id="proc-probe-net" checked /> Probe TLS</label>
+        <button id="btn-proc-inspect" class="primary">Snapshot</button>
+        <button id="btn-proc-watch" class="secondary">Start Async Watch</button>
+        <button id="btn-proc-cbom" class="secondary" disabled>App CBOM</button>
+      </div>
+
+      <div class="section-title">Active Networked Processes (Click a row to select)</div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:12%">PID</th>
+            <th style="width:38%">Process Name</th>
+            <th style="width:15%">Connections</th>
+            <th style="width:35%">Remote Ports</th>
+          </tr>
+        </thead>
+        <tbody id="proc-list-tbody">
+          <tr><td colspan="4" style="color:#94a3b8;text-align:center;padding:12px">Click "Refresh Active Apps" to discover running networked applications.</td></tr>
+        </tbody>
+      </table>
+
+      <div id="proc-detail" style="display:none">
+        <div class="section-title" id="proc-detail-header">Process Inspection Results</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:18%">Module</th>
+              <th style="width:24%">Crypto Library</th>
+              <th style="width:12%">Scope</th>
+              <th style="width:18%">Version</th>
+              <th style="width:28%">Assessment</th>
+            </tr>
+          </thead>
+          <tbody id="proc-mods-tbody"></tbody>
+        </table>
+
+        <div class="section-title" id="proc-net-header">Captured Outbound / Async TLS Connections</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:30%">Remote Host</th>
+              <th style="width:16%">IP : Port</th>
+              <th style="width:10%">Seen</th>
+              <th style="width:14%">Protocol</th>
+              <th style="width:18%">Key Exchange</th>
+              <th style="width:12%">HNDL Risk</th>
+            </tr>
+          </thead>
+          <tbody id="proc-net-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: SYSTEM & CERT AUDIT -->
+    <section id="view-audit" class="view">
+      <div class="toolbar">
+        <button id="btn-audit-run" class="primary">Run Local OS &amp; SSH Audit</button>
+        <button id="btn-audit-cbom" class="secondary" disabled>Audit CBOM</button>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="label">OS Certificates</div><div class="val" id="aud-c-certs">0</div></div>
+        <div class="card"><div class="label">Critical Weak Keys</div><div class="val" style="color:#f87171" id="aud-c-crit">0</div></div>
+        <div class="card"><div class="label">Expired Certs</div><div class="val" style="color:#fbbf24" id="aud-c-exp">0</div></div>
+        <div class="card"><div class="label">Local SSH Keys</div><div class="val" id="aud-c-ssh">0</div></div>
+      </div>
+
+      <div class="section-title">OS Certificate Stores</div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:10%">Risk</th>
+            <th style="width:14%">Store</th>
+            <th style="width:14%">Algorithm</th>
+            <th style="width:12%">Expires</th>
+            <th style="width:50%">Subject</th>
+          </tr>
+        </thead>
+        <tbody id="audit-certs-tbody">
+          <tr><td colspan="5" style="color:#94a3b8;text-align:center;padding:18px">Click "Run Local OS &amp; SSH Audit" to scan system certificates and ~/.ssh keys.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="section-title">Local SSH Keys (~/.ssh)</div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:12%">Risk</th>
+            <th style="width:22%">File</th>
+            <th style="width:18%">Algorithm</th>
+            <th style="width:48%">Assessment</th>
+          </tr>
+        </thead>
+        <tbody id="audit-ssh-tbody">
+          <tr><td colspan="4" style="color:#94a3b8;text-align:center;padding:12px">No audit run yet.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- TAB 4: CODE, CONFIG & PEM SCANNER -->
+    <section id="view-code" class="view">
+      <div class="toolbar">
+        <button id="btn-code-pick" class="secondary">Browse Folder</button>
+        <input id="code-dir-input" class="grow" type="text" placeholder="Select a project, source code, or certificates folder..." />
+        <button id="btn-code-scan" class="primary">Scan Folder</button>
+        <button id="btn-code-cbom" class="secondary" disabled>Code CBOM</button>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="label">Files Scanned</div><div class="val" id="code-c-files">0</div></div>
+        <div class="card"><div class="label">Total Findings</div><div class="val" id="code-c-total">0</div></div>
+        <div class="card"><div class="label">Critical / High</div><div class="val" style="color:#f87171" id="code-c-vuln">0</div></div>
+        <div class="card"><div class="label">PQC-Safe Refs</div><div class="val" style="color:#4ade80" id="code-c-pqc">0</div></div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:10%">Risk</th>
+            <th style="width:16%">Algorithm</th>
+            <th style="width:12%">Category</th>
+            <th style="width:24%">File : Line</th>
+            <th style="width:38%">Evidence</th>
+          </tr>
+        </thead>
+        <tbody id="code-tbody">
+          <tr><td colspan="5" style="color:#94a3b8;text-align:center;padding:18px">Choose a folder above to scan source code, configs, and PEM certificates/keys.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- TAB 5: ABOUT -->
+    <section id="view-about" class="view">
+      <div class="about-box">
+        <h2>PQC-Radar</h2>
+        <p>Automated Post-Quantum Cryptography Discovery, Live Process &amp; Async Connection Inspector, OS Certificate Auditor, Code/PEM Scanner, and CycloneDX 1.6 CBOM / Executive PDF Reporter for Windows &amp; macOS.</p>
+        <div class="about-meta">
+          <div class="k">Author</div><div><strong>HAMA-O</strong></div>
+          <div class="k">GitHub</div><div><button id="btn-open-github" class="link-btn">https://github.com/hama-o</button></div>
+          <div class="k">Version</div><div>0.3.0</div>
+          <div class="k">Standards</div><div>NIST FIPS 203 (ML-KEM-768), NIST IR 8547, CycloneDX 1.6 CBOM</div>
+          <div class="k">Platforms</div><div>Windows &amp; macOS</div>
+        </div>
+        <p style="margin-top:12px;font-size:11.5px">All scanning runs locally on your machine. No telemetry or external data collection.</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="status-bar">
+    <span id="status-text">Ready</span>
+    <span>PQC-Radar v0.3.0 — by HAMA-O</span>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

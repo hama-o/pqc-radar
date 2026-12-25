@@ -1,8 +1,33 @@
 # PQC-Radar
 
-**Post-Quantum Cryptography Discovery, Live Process & Async Connection Inspector, OS Certificate Auditor, Code/PEM Scanner, and CycloneDX 1.6 CBOM / Executive PDF Reporter for Windows & macOS.**
+[![Latest Release](https://img.shields.io/github/v/release/hama-o/pqc-radar?style=flat-square&color=0ea5e9)](https://github.com/hama-o/pqc-radar/releases/latest)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg?style=flat-square)](LICENSE)
+[![Platform: Windows & macOS](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20(Source)-slate?style=flat-square)](#download)
+
+**Post-Quantum Cryptography Discovery, Live Process & Async Connection Inspector, OS Certificate Auditor, Code/PEM Scanner, and CycloneDX 1.6 CBOM / Executive PDF Reporter.**
 
 > Built for security engineers, IT teams, and developers preparing for **NIST IR 8547** and **NIST FIPS 203 (ML-KEM)** migration — without relying on heavyweight external binaries or cloud telemetry.
+
+---
+
+## Download
+
+| Platform | Package | Link |
+| :--- | :--- | :--- |
+| **Windows (x64)** | Installer (`.exe`) & Portable | [**Download Latest Release**](https://github.com/hama-o/pqc-radar/releases/latest) |
+| **macOS** | Run from Source / Local Build | See [Quick Start](#quick-start) *(pre-built `.dmg` coming soon)* |
+
+---
+
+## Screenshots
+
+| TLS & Hybrid PQC Scanner | Live Process & Async Watch |
+| :---: | :---: |
+| ![TLS & PQC Scanner](assets/screenshots/tls-scanner.png) | ![Process & Async Watch](assets/screenshots/process-watch.png) |
+
+| OS Certificate & SSH Audit | Source Code, Config & PEM Scanner |
+| :---: | :---: |
+| ![System Audit](assets/screenshots/system-audit.png) | ![Code & Files Scanner](assets/screenshots/code-scan.png) |
 
 ---
 
@@ -83,15 +108,13 @@ node bin/pqc-radar.js scan ./my-project --cbom code.cbom.json
 
 ---
 
-## Building Standalone Installers (Windows & macOS)
+## Building Standalone Installers
 
 ```bash
-npm install --save-dev electron-builder
-
 # Windows (.exe NSIS installer + portable)
 npm run dist:win
 
-# macOS (.dmg + .zip)
+# macOS (.dmg + .zip — run on a Mac)
 npm run dist:mac
 ```
 
